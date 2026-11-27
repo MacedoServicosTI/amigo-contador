@@ -24,12 +24,14 @@ export async function sincronizarNotasEmpresa(empresaId: number) {
 
   const httpsAgent = new https.Agent({
     pfx: fs.readFileSync(empresa.certificado_path),
-    passphrase: empresa.certificado_senha
+    passphrase: empresa.certificado_senha,
+    minVersion: 'TLSv1.2', // Garante compatibilidade com o protocolo da SEFIN
+    rejectUnauthorized: false
   })
 
-  const url = `https://adn.nfse.gov.br/contribuintes/DFe/${empresa.ultimo_nsu}`
+  const url = `https://adn.nfse.gov.br/contribuintes/DFe/${empresa.ultimo_nsu}?cnpjConsulta=${empresa.cnpj}`
   const response = await axios.get(url, { httpsAgent })
-
+  console.log(response)
   const { StatusProcessamento, LoteDFe } = response.data
 
   if (StatusProcessamento !== 'DOCUMENTOS_LOCALIZADOS' || !LoteDFe?.length) {

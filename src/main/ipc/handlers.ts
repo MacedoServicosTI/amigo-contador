@@ -28,4 +28,22 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('notas:sincronizar', async (_event, empresaId: number) => {
     return await sincronizarNotasEmpresa(empresaId)
   })
+
+  // Em src/main/ipc/handlers.ts, adicione:
+ipcMain.handle('empresa:salvar', (_event, dados) => {
+  const stmt = db.prepare(`
+    INSERT INTO empresas (cnpj, razao_social, certificado_path, certificado_senha, pasta_destino)
+    VALUES (@cnpj, @razao_social, @certificado_path, @certificado_senha, @pasta_destino)
+    ON CONFLICT(cnpj) DO UPDATE SET
+      razao_social = @razao_social,
+      certificado_path = @certificado_path,
+      certificado_senha = @certificado_senha,
+      pasta_destino = @pasta_destino
+  `);
+  return stmt.run(dados);
+});
+
+ ipcMain.handle('empresa:listar', () => {
+  return db.prepare('SELECT id, cnpj, razao_social, pasta_destino FROM empresas').all();
+});
 }
