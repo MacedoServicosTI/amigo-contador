@@ -23,6 +23,7 @@
     "@electron-toolkit/utils": "^4.0.0",
     "axios": "^1.21.1",
     "better-sqlite3": "^13.2.0",
+    "exceljs": "^4.4.0",
     "fast-xml-parser": "^5.12.1"
   },
   "devDependencies": {

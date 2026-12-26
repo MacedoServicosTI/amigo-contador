@@ -10,7 +10,10 @@ const api = {
   selecionarArquivo: (extensoes: string[]) => ipcRenderer.invoke('dialog:selecionarArquivo', extensoes),
   selecionarPasta: () => ipcRenderer.invoke('dialog:selecionarPasta'),
   sincronizarNotas: (empresaId: number) => ipcRenderer.invoke('notas:sincronizar', empresaId),
-  listarNotas: (empresaId: number) => ipcRenderer.invoke('notas:listar', empresaId)
+  listarNotas: (empresaId: number) => ipcRenderer.invoke('notas:listar', empresaId),
+  buscarRelatorioNotas: (filtros: any) => ipcRenderer.invoke('relatorio:buscar-notas', filtros),
+  exportarRelatorioExcel: (filtros: any) => ipcRenderer.invoke('relatorio:exportar-excel', filtros),
+  exportarRelatorioPdf: (filtros: any) => ipcRenderer.invoke('relatorio:exportar-pdf', filtros)
 }
 
 contextBridge.exposeInMainWorld('api', api)
