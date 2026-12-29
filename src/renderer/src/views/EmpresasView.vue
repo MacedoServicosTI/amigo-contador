@@ -11,7 +11,7 @@ const formEmpresa = ref({
 const mensagemEmpresa = ref('')
 
 async function selecionarCertificado() {
-  const caminho = await window.api.selecionarCertificado(['pfx', 'p12'])
+  const caminho = await window.api.selecionarCertificado()
   if (caminho) formEmpresa.value.certificado_path = caminho
 }
 

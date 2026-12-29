@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import DashboardView from './views/DashboardView.vue'
 import SincronizarView from './views/SincronizarView.vue'
 import RelatorioView from './views/RelatorioView.vue'
 import EmpresasView from './views/EmpresasView.vue'
 
-const abaAtiva = ref<'sincronizar' | 'relatorio' | 'empresas'>('sincronizar')
+const abaAtiva = ref<'dashboard' | 'sincronizar' | 'relatorio' | 'empresas'>('dashboard')
 </script>
 
 <template>
@@ -17,6 +18,13 @@ const abaAtiva = ref<'sincronizar' | 'relatorio' | 'empresas'>('sincronizar')
           <p class="text-xs text-slate-400 mt-1">Baixa Automática Nacional</p>
         </div>
         <nav class="p-4 space-y-1">
+          <button
+            @click="abaAtiva = 'dashboard'"
+            class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"
+            :class="abaAtiva === 'dashboard' ? 'bg-blue-600 text-white' : 'hover:bg-slate-800 hover:text-white'"
+          >
+            📥 DashBoard
+          </button>
           <button
             @click="abaAtiva = 'sincronizar'"
             class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"
@@ -47,6 +55,7 @@ const abaAtiva = ref<'sincronizar' | 'relatorio' | 'empresas'>('sincronizar')
 
     <!-- Conteúdo Principal Dinâmico -->
     <main class="flex-1 overflow-y-auto p-8">
+      <DashboardView v-if="abaAtiva === 'dashboard'" />
       <SincronizarView v-if="abaAtiva === 'sincronizar'" />
       <RelatorioView v-if="abaAtiva === 'relatorio'" />
       <EmpresasView v-if="abaAtiva === 'empresas'" />

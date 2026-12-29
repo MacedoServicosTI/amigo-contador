@@ -23,8 +23,10 @@
     "@electron-toolkit/utils": "^4.0.0",
     "axios": "^1.21.1",
     "better-sqlite3": "^13.2.0",
+    "chart.js": "^4.6.4",
     "exceljs": "^4.4.0",
-    "fast-xml-parser": "^5.12.1"
+    "fast-xml-parser": "^5.12.1",
+    "vue-chartjs": "^5.3.7"
   },
   "devDependencies": {
     "@electron-toolkit/eslint-config-prettier": "3.0.1",

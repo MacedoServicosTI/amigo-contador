@@ -281,4 +281,129 @@ ipcMain.handle('relatorio:exportar-pdf', async (_event, filtros) => {
 
   return { sucesso: true, caminho: filePath }
 })
+
+interface FiltrosDashboard {
+  empresaId?: number | string | null
+  competencia?: string | null
+}
+
+ipcMain.handle('dashboard:obter-metricas', (_event, filtros: FiltrosDashboard = {}) => {
+  const condicoes: string[] = []
+  const params: any[] = []
+
+  if (filtros.empresaId) {
+    condicoes.push('n.empresa_id = ?')
+    params.push(Number(filtros.empresaId))
+  }
+  if (filtros.competencia) {
+    condicoes.push('n.competencia = ?')
+    params.push(filtros.competencia)
+  }
+
+  const whereNotas = condicoes.length ? `WHERE ${condicoes.join(' AND ')}` : ''
+
+  // KPIs de notas (ignorando canceladas/substituídas no financeiro)
+  const kpis = db.prepare(`
+    SELECT
+      COUNT(*) AS total_notas,
+      COALESCE(SUM(CASE
+        WHEN n.tipo = 'Prestados' AND COALESCE(n.status, 'Ativa') NOT IN ('Cancelada', 'Substituída')
+        THEN CAST(n.valor_servico AS REAL) ELSE 0
+      END), 0) AS valor_prestados,
+      COALESCE(SUM(CASE
+        WHEN n.tipo = 'Tomados' AND COALESCE(n.status, 'Ativa') NOT IN ('Cancelada', 'Substituída')
+        THEN CAST(n.valor_servico AS REAL) ELSE 0
+      END), 0) AS valor_tomados,
+      COALESCE(SUM(CASE
+        WHEN n.status = 'Cancelada' THEN 1 ELSE 0
+      END), 0) AS qtd_canceladas,
+      COALESCE(SUM(CASE
+        WHEN n.status = 'Substituída' THEN 1 ELSE 0
+      END), 0) AS qtd_substituidas
+    FROM notas_servico n
+    ${whereNotas}
+  `).get(...params) as {
+    total_notas: number
+    valor_prestados: number
+    valor_tomados: number
+    qtd_canceladas: number
+    qtd_substituidas: number
+  }
+
+  // Série por competência para gráfico de barras/linhas
+  const serieCompetencia = db.prepare(`
+    SELECT
+      COALESCE(n.competencia, 'Sem-Competencia') AS competencia,
+      COALESCE(SUM(CASE
+        WHEN n.tipo = 'Prestados' AND COALESCE(n.status, 'Ativa') NOT IN ('Cancelada', 'Substituída')
+        THEN CAST(n.valor_servico AS REAL) ELSE 0
+      END), 0) AS prestados,
+      COALESCE(SUM(CASE
+        WHEN n.tipo = 'Tomados' AND COALESCE(n.status, 'Ativa') NOT IN ('Cancelada', 'Substituída')
+        THEN CAST(n.valor_servico AS REAL) ELSE 0
+      END), 0) AS tomados
+    FROM notas_servico n
+    ${whereNotas}
+    GROUP BY COALESCE(n.competencia, 'Sem-Competencia')
+    ORDER BY competencia ASC
+    LIMIT 12
+  `).all(...params)
+
+  // Top empresas por faturamento (Prestados) quando não houver filtro fixo de empresa
+  const topEmpresas = db.prepare(`
+    SELECT
+      e.id,
+      e.razao_social,
+      COALESCE(SUM(CASE
+        WHEN n.tipo = 'Prestados' AND COALESCE(n.status, 'Ativa') NOT IN ('Cancelada', 'Substituída')
+        THEN CAST(n.valor_servico AS REAL) ELSE 0
+      END), 0) AS valor_prestados,
+      COUNT(n.id) AS total_notas
+    FROM empresas e
+    LEFT JOIN notas_servico n ON n.empresa_id = e.id
+      ${filtros.competencia ? 'AND n.competencia = ?' : ''}
+    ${filtros.empresaId ? 'WHERE e.id = ?' : ''}
+    GROUP BY e.id, e.razao_social
+    ORDER BY valor_prestados DESC
+    LIMIT 5
+  `).all(
+    ...(filtros.competencia ? [filtros.competencia] : []),
+    ...(filtros.empresaId ? [Number(filtros.empresaId)] : [])
+  )
+
+  // Eventos recentes (auditoria de cancelamentos/substituições)
+  const condicoesEventos: string[] = []
+  const paramsEventos: any[] = []
+  if (filtros.empresaId) {
+    condicoesEventos.push('ev.empresa_id = ?')
+    paramsEventos.push(Number(filtros.empresaId))
+  }
+  const whereEventos = condicoesEventos.length ? `WHERE ${condicoesEventos.join(' AND ')}` : ''
+
+  const eventosRecentes = db.prepare(`
+    SELECT
+      ev.id,
+      ev.codigo_evento,
+      ev.descricao_evento,
+      ev.status_aplicado,
+      ev.chave_acesso_nfse,
+      ev.data_evento,
+      e.razao_social AS empresa_nome
+    FROM eventos_nfse ev
+    INNER JOIN empresas e ON e.id = ev.empresa_id
+    ${whereEventos}
+    ORDER BY ev.id DESC
+    LIMIT 8
+  `).all(...paramsEventos)
+
+  return {
+    kpis: {
+      ...kpis,
+      saldo_liquido: Number(kpis.valor_prestados) - Number(kpis.valor_tomados)
+    },
+    serieCompetencia,
+    topEmpresas,
+    eventosRecentes
+  }
+})
 }
