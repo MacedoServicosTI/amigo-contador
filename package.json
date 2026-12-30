@@ -19,25 +19,28 @@
     "build:linux": "npm run build && electron-builder --linux"
   },
   "build": {
-  "appId": "br.com.amigocontador",
-  "productName": "Amigo Contador",
-  "directories": {
-    "buildResources": "build",
-    "output": "release"
+    "appId": "br.com.amigocontador",
+    "productName": "Amigo Contador",
+    "publish": null,
+    "directories": {
+      "buildResources": "build",
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
   },
-  "win": {
-    "target": [
-      {
-        "target": "nsis",
-        "arch": ["x64"]
-      }
-    ]
-  },
-  "nsis": {
-    "oneClick": false,
-    "allowToChangeInstallationDirectory": true
-  }
-},
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",
     "@electron-toolkit/utils": "^4.0.0",
