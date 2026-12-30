@@ -26,6 +26,11 @@ jobs:
       - name: Gerar instalador Windows
         run: npm run build:win
 
+      - name: Verificar arquivos gerados
+        shell: pwsh
+        run: |
+          Get-ChildItem release -Recurse
+
       - name: Disponibilizar instalador
         uses: actions/upload-artifact@v4
         with:
